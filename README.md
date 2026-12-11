@@ -267,18 +267,23 @@ between the guide and the command data.
 
 ## Releases
 
-The version in `internal/version/version.go` sets the release line. Increase its
-major or minor number on `main`, such as `2.0.0` to `2.1.0`, to publish `v2.1.0`
-automatically. Ordinary CI builds increment only the last number, such as
-`2.1.01`, and remain Actions artifacts. They do not publish releases.
+To publish a release, push a new `vMAJOR.MINOR.PATCH` tag to GitHub. Tag a
+commit on `main` and match the major and minor version in
+`internal/version/version.go` at that commit. Use a numeric patch without leading
+zeros.
 
-To publish manually, open **Actions > GitHub release > Run workflow**, select
-`main`, and enter a stable version such as `2.1.1` on the current release line.
-You can also push that version tag from a commit on `main`. Do not use leading
-zeros in release tags. All release paths run the Go tests, verification checks,
-and installer tests before they publish the platform archives, checksums, and
-Homebrew formula. Automatic and UI releases create their tag after checks pass.
-The Actions UI requires `main` to be the repository's default branch.
+For example, to release `v2.0.3` from the latest `main`:
+
+```bash
+git fetch origin main
+git tag v2.0.3 origin/main
+git push origin refs/tags/v2.0.3
+```
+
+The tag starts Go tests, verification checks, and installer tests. After they
+pass, GoReleaser publishes the platform archives and checksums to GitHub Releases
+and updates the Homebrew formula. Pull requests and pushes to `main`, including
+version changes, produce ordinary CI snapshots.
 
 ## License
 
