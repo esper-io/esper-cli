@@ -100,6 +100,29 @@ func TestStateStoreLoadMissing(t *testing.T) {
 	}
 }
 
+func TestLegacyConfiguredEnterpriseAndExplicitClear(t *testing.T) {
+	store := &StateStore{Path: filepath.Join(t.TempDir(), "creds.json")}
+	data := []byte(`{"config":{"enterprise_id":"enterprise-1"},"active":{"device":{"id":"device-1"}}}`)
+	if err := os.WriteFile(store.Path, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	state, err := store.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if state.Active.Enterprise == nil || state.Active.Enterprise.ID != "enterprise-1" || state.Active.Device == nil || state.Active.Device.ID != "device-1" {
+		t.Fatalf("legacy active context = %#v", state.Active)
+	}
+	state.Active.Enterprise = nil
+	if err := store.Save(state); err != nil {
+		t.Fatal(err)
+	}
+	state, err = store.Load()
+	if err != nil || state.Active.Enterprise != nil || state.Config.EnterpriseID != "enterprise-1" {
+		t.Fatalf("cleared enterprise = %#v, error = %v", state.Active.Enterprise, err)
+	}
+}
+
 func TestDefaultCredentialsPathOverride(t *testing.T) {
 	want := filepath.Join(t.TempDir(), "custom.json")
 	t.Setenv(CredentialsFileEnvironment, want)

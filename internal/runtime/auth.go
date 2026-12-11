@@ -18,13 +18,18 @@ type Credentials struct {
 	EnterpriseID string
 }
 
-func ResolveCredentials(config Config, environment, apiKey string) (Credentials, error) {
+func ResolveEnvironment(config Config, environment string) string {
 	if environment == "" {
 		environment = os.Getenv(EnvironmentVariable)
 	}
 	if environment == "" {
 		environment = config.Environment
 	}
+	return environment
+}
+
+func ResolveCredentials(config Config, environment, apiKey string) (Credentials, error) {
+	environment = ResolveEnvironment(config, environment)
 	if apiKey == "" {
 		apiKey = os.Getenv(APIKeyVariable)
 	}

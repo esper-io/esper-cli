@@ -19,7 +19,7 @@ type GlobalOptions = esperruntime.GlobalOptions
 
 func NewRootCommand() *cobra.Command {
 	options := &GlobalOptions{}
-	var startWindow bool
+	var startWindow, whitelist bool
 	command := &cobra.Command{
 		Use:           "espercli",
 		Short:         "Manage Esper resources",
@@ -28,12 +28,18 @@ func NewRootCommand() *cobra.Command {
 	}
 	command.Args = cobra.NoArgs
 	command.RunE = func(command *cobra.Command, _ []string) error {
+		if whitelist {
+			return approval.ManageWhitelist(command, options)
+		}
 		if startWindow {
 			return approval.StartWindow(command, options)
 		}
 		return command.Help()
 	}
 	command.PersistentPreRunE = func(invoked *cobra.Command, _ []string) error {
+		if invoked != command && command.Flags().Changed("whitelist") {
+			return esperruntime.NewError(esperruntime.CategoryUsage, fmt.Errorf("--whitelist must be used without a subcommand"))
+		}
 		if invoked != command && command.Flags().Changed("dangerously-skip-permissions") {
 			return esperruntime.NewError(esperruntime.CategoryUsage, fmt.Errorf("--dangerously-skip-permissions must be used alone, without a subcommand"))
 		}
@@ -43,6 +49,8 @@ func NewRootCommand() *cobra.Command {
 		return nil
 	}
 	command.Flags().BoolVar(&startWindow, "dangerously-skip-permissions", false, "start a human-confirmed 15-minute approval window across all tenants")
+	command.Flags().BoolVar(&whitelist, "whitelist", false, "list write commands and edit standing approvals for this environment (--json to inspect)")
+	command.MarkFlagsMutuallyExclusive("whitelist", "dangerously-skip-permissions")
 	command.SetUsageTemplate(generated.UsageTemplate("Command groups"))
 	flags := command.PersistentFlags()
 	flags.StringVar(&options.ApprovalMode, "approval-mode", "request", "write approval: request or agent (trust permission obtained in the agent UI)")

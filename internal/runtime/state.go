@@ -34,7 +34,7 @@ type ActiveContext struct {
 	Device      *ActiveResource `json:"device,omitempty"`
 	Application *ActiveResource `json:"application,omitempty"`
 	Group       *ActiveResource `json:"group,omitempty"`
-	Enterprise  *ActiveResource `json:"enterprise,omitempty"`
+	Enterprise  *ActiveResource `json:"enterprise"`
 }
 
 func ContextResourceForParameter(name string) (string, bool) {
@@ -120,8 +120,18 @@ func (store *StateStore) Load() (State, error) {
 		return State{}, fmt.Errorf("read state: %w", err)
 	}
 	var state State
+	// Older files omitted active.enterprise after configure. An explicit JSON null
+	// records a subsequent context clear and must stay unset.
+	state.Active.Enterprise = &ActiveResource{}
 	if err := json.Unmarshal(data, &state); err != nil {
 		return State{}, fmt.Errorf("decode state: %w", err)
+	}
+	if enterprise := state.Active.Enterprise; enterprise != nil && enterprise.ID == "" {
+		if state.Config.EnterpriseID == "" {
+			state.Active.Enterprise = nil
+		} else {
+			enterprise.ID = state.Config.EnterpriseID
+		}
 	}
 	return state, nil
 }

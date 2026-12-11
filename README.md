@@ -59,7 +59,8 @@ espercli device list --limit 5 --json |
   jq '.content.results[] | {id, name, state}'
 ```
 
-Set the active enterprise and device to use them in later commands:
+`configure` sets the active enterprise for scoped commands. Use `context set`
+to select a different enterprise or a device for later commands.
 
 ```bash
 espercli context set enterprise <enterprise-id>
@@ -184,6 +185,33 @@ Approval expires after 15 minutes. You can use it only once.
 An operation that can delete data or reset a device needs a second target confirmation.
 Use `--yes` to omit only this second confirmation. It does not give human approval
 or remove the approval requirement.
+
+### Pre-approve a command for automation
+
+Run `espercli --whitelist` in your terminal to see write commands for the current
+environment. A check mark (`[x]`) identifies a command with standing approval.
+Read-only API commands already run without approval.
+
+For example, enter these lines in the whitelist editor to find blueprint commands
+and allow future blueprint updates:
+
+```text
+find blueprint
+allow blueprint update
+done
+```
+
+The next `espercli blueprint update` runs without an approval prompt. The entry
+covers **all targets, scopes, and payloads** accepted by that command at the
+displayed API base URL, subject to the caller's API permissions. For a destructive
+command, standing approval also skips the target confirmation. Secure ADB lists
+`secureadb connect --force-enable` separately because it performs an additional write.
+
+Entries persist in the local approval store until removed. Enter
+`remove blueprint update` in the same editor to withdraw approval.
+Agents and scripts can use `espercli --whitelist --json` to inspect the environment
+and each command's `approved` and `destructive` fields. Only interactive input
+can edit entries. Use `--environment` to select a different environment.
 
 ### Human-started 15-minute window
 

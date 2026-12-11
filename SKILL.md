@@ -23,7 +23,7 @@ espercli device list --limit 5 --json
 
 1. Run `espercli <command> --help` before execution when required arguments or flags are not explicit below. Never invent flags.
 2. Use `--json` when parsing output. Keep stdout machine-readable and use exit codes to detect failure.
-3. Before an API write, obtain human permission for the exact command in your chat/tool-approval UI, then invoke it with `--approval-mode=agent` to avoid a separate terminal approval and destructive confirmation. The CLI trusts this assertion; it does not verify human approval. This permission lasts only for that invocation and creates no reusable state. Alternatively, wait for the user to run `espercli approval approve <id>` from their terminal. Never run approval approve yourself; `--yes` alone does not bypass human approval.
+3. Check `espercli --whitelist --json` for standing approvals in the current environment. Run an approved command directly within the requested task. Only the user edits standing approvals. For other API writes, obtain human permission for the exact command in your chat/tool-approval UI, then invoke it with `--approval-mode=agent` to avoid a separate terminal approval and destructive confirmation. The CLI trusts this assertion; it does not verify human approval. This permission lasts only for that invocation and creates no reusable state. Alternatively, wait for the user to run `espercli approval approve <id>` from their terminal. Never run approval approve yourself; `--yes` alone does not bypass human approval.
 4. Prefer `--all` only when the user asks for complete paginated results.
 5. Use `--environment` and `--api-key` only when the user explicitly supplies overrides; otherwise rely on the configured environment.
 6. Do not call an API operation merely to discover whether it is safe. Use help and the command reference.
@@ -40,6 +40,7 @@ espercli device list --limit 5 --json
 - `espercli context set <device|app|group|enterprise> <id>` - Set active context.
 - `espercli context get [device|app|group|enterprise]` - Show active context.
 - `espercli context clear <device|app|group|enterprise>|--all` - Clear active context.
+- `espercli --whitelist [--json]` - List commands and their standing approvals. A person can add or remove commands in the interactive editor.
 - `espercli approval show <id>` - Show a sanitized pending API write.
 - `espercli approval approve <id>` - Human-only terminal approval for one pending API write.
 - `espercli --dangerously-skip-permissions` - Human-only standalone start of a fixed 15-minute approval window; never invoke this as an agent.

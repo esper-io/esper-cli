@@ -31,6 +31,8 @@ import (
 )
 
 const (
+	ConnectCommand                   = "secureadb connect"
+	ForceEnableCommand               = ConnectCommand + " --force-enable"
 	CertificatesDirectoryEnvironment = "ESPER_CERTS_DIR"
 	relayEndpointTimeout             = 160 * time.Second
 	deviceCertificateTimeout         = 120 * time.Second
@@ -269,8 +271,9 @@ func secureADBApprovalSpec(credentials esperruntime.Credentials, enterpriseID, d
 	if err != nil {
 		return esperruntime.ApprovalSpec{}, err
 	}
-	spec := esperruntime.ApprovalSpec{BaseURL: credentials.BaseURL(), Method: http.MethodPost, Path: requestPath, ContentType: "application/json", Body: body}
+	spec := esperruntime.ApprovalSpec{Command: ConnectCommand, BaseURL: credentials.BaseURL(), Method: http.MethodPost, Path: requestPath, ContentType: "application/json", Body: body}
 	if forceEnable {
+		spec.Command = ForceEnableCommand
 		spec.AdditionalTargets = []esperruntime.ApprovalTarget{{Method: http.MethodPost, Path: "/v0/operations/"}}
 	}
 	return spec, nil

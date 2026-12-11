@@ -40,6 +40,8 @@ func TestApprovalFlagsRejectNonterminalAndInvalidUse(t *testing.T) {
 		{"--dangerously-skip-permissions", "--yes", "--approval-mode=agent", "--json"},
 		{"--dangerously-skip-permissions", "version"},
 		{"version", "--dangerously-skip-permissions"},
+		{"--whitelist", "version"},
+		{"--whitelist", "--dangerously-skip-permissions"},
 		{"configure", "--approval-mode=invalid"},
 		{"configure", "--approval-mode="},
 	} {
