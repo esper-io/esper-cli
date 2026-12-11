@@ -19,14 +19,17 @@ func windowStatus(window *ApprovalWindow, now time.Time) ApprovalWindowStatus {
 	return ApprovalWindowStatus{Active: active, Window: window}
 }
 
+func (document *approvalDocument) currentWindow(now time.Time) ApprovalWindowStatus {
+	if document.Window != nil && !document.Window.ExpiresAt.After(now) {
+		document.Window = nil
+	}
+	return windowStatus(document.Window, now)
+}
+
 func (store *ApprovalStore) WindowStatus() (ApprovalWindowStatus, error) {
 	var status ApprovalWindowStatus
 	_, _, err := store.withLock(func(document *approvalDocument) (ApprovalRequest, bool, error) {
-		now := store.now()
-		if document.Window != nil && !document.Window.ExpiresAt.After(now) {
-			document.Window = nil
-		}
-		status = windowStatus(document.Window, now)
+		status = document.currentWindow(store.now())
 		return ApprovalRequest{}, false, nil
 	})
 	return status, err

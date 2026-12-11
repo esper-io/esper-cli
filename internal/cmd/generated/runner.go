@@ -424,8 +424,8 @@ func run(command *cobra.Command, args []string, operations []Operation, options 
 		}
 	}
 	skipDestructiveConfirmation := false
-	if isWriteOperation(operation) {
-		decision, err := esperruntime.RequireApproval(esperruntime.ApprovalSpec{BaseURL: credentials.BaseURL(), Method: operation.Method, Path: requestPath, ContentType: contentType, Query: query, Headers: headers, Body: body}, options.ApprovalMode)
+	if operation.IsWrite() {
+		decision, err := esperruntime.RequireApproval(esperruntime.ApprovalSpec{Command: strings.Join(operation.Command, " "), BaseURL: credentials.BaseURL(), Method: operation.Method, Path: requestPath, ContentType: contentType, Query: query, Headers: headers, Body: body}, options.ApprovalMode)
 		if err != nil {
 			return esperruntime.NewError(esperruntime.CategoryAuth, err)
 		}
@@ -520,7 +520,7 @@ func supportedDSOType(commandType string) bool {
 	return false
 }
 
-func isWriteOperation(operation Operation) bool {
+func (operation Operation) IsWrite() bool {
 	return operation.Method == "POST" || operation.Method == "PUT" || operation.Method == "PATCH" || operation.Method == "DELETE"
 }
 

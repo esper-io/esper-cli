@@ -32,6 +32,9 @@ func TestConfigureNonInteractiveRoundTrip(t *testing.T) {
 	if state.Config.Environment != "develop" || state.Config.EnterpriseID != "enterprise-1" || state.Config.APIKey != "secret-api-key" {
 		t.Fatalf("config = %#v", state.Config)
 	}
+	if state.Active.Enterprise == nil || state.Active.Enterprise.ID != "enterprise-1" {
+		t.Fatalf("active enterprise = %#v", state.Active.Enterprise)
+	}
 }
 
 func TestConfigurePromptsForMissingValues(t *testing.T) {
@@ -59,7 +62,7 @@ func TestConfigurePromptsForMissingValues(t *testing.T) {
 
 func TestConfigureContextOnTenantSwitch(t *testing.T) {
 	active := esperruntime.ActiveContext{
-		Enterprise:  &esperruntime.ActiveResource{ID: "enterprise-1"},
+		Enterprise:  &esperruntime.ActiveResource{ID: "enterprise-override"},
 		Device:      &esperruntime.ActiveResource{ID: "device-1"},
 		Application: &esperruntime.ActiveResource{ID: "app-1"},
 		Group:       &esperruntime.ActiveResource{ID: "group-1"},
@@ -96,7 +99,7 @@ func TestConfigureContextOnTenantSwitch(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			want := esperruntime.ActiveContext{}
+			want := esperruntime.ActiveContext{Enterprise: &esperruntime.ActiveResource{ID: test.enterprise}}
 			if test.keep {
 				want = active
 			}

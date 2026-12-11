@@ -20,6 +20,7 @@ import (
 const approvalLifetime = 15 * time.Minute
 
 type ApprovalSpec struct {
+	Command           string // Canonical CLI command used for standing approvals only.
 	BaseURL           string
 	Method            string
 	Path              string
@@ -54,8 +55,9 @@ type ApprovalRequest struct {
 }
 
 type approvalDocument struct {
-	Requests []ApprovalRequest `json:"requests"`
-	Window   *ApprovalWindow   `json:"window,omitempty"`
+	Whitelist map[string]map[string]bool `json:"whitelist,omitempty"`
+	Requests  []ApprovalRequest          `json:"requests"`
+	Window    *ApprovalWindow            `json:"window,omitempty"`
 }
 
 type ApprovalStore struct {
@@ -186,11 +188,15 @@ func RequireApproval(spec ApprovalSpec, mode string) (ApprovalDecision, error) {
 	if err != nil {
 		return ApprovalDecision{}, err
 	}
-	status, err := store.WindowStatus()
+	_, automatic, err := store.withLock(func(document *approvalDocument) (ApprovalRequest, bool, error) {
+		active := document.currentWindow(store.now()).Active
+		listed := spec.BaseURL != "" && spec.Command != "" && document.Whitelist[spec.BaseURL][spec.Command]
+		return ApprovalRequest{}, active || listed, nil
+	})
 	if err != nil {
 		return ApprovalDecision{}, err
 	}
-	if status.Active {
+	if automatic {
 		return ApprovalDecision{Approved: true, SkipDestructiveConfirmation: true}, nil
 	}
 	request, approved, err := store.Consume(spec)

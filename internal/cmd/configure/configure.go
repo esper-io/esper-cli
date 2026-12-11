@@ -69,6 +69,9 @@ func runConfigure(command *cobra.Command, options *esperruntime.GlobalOptions) e
 	if state.Config.Environment != tenantName || state.Config.EnterpriseID != enterpriseID {
 		state.Active = esperruntime.ActiveContext{}
 	}
+	if state.Active.Enterprise == nil {
+		state.Active.Enterprise = &esperruntime.ActiveResource{ID: enterpriseID}
+	}
 	state.Config.Environment = tenantName
 	state.Config.EnterpriseID = enterpriseID
 	state.Config.APIKey = apiKey

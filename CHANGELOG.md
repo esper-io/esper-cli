@@ -34,6 +34,8 @@ unchanged.
 - Invocation-only `--approval-mode=agent`, trusting permission obtained in the
   agent's own UI. Both modes skip write approvals and destructive confirmations,
   including Secure ADB, without changing API permissions or pending approvals.
+- Environment-specific standing approvals through `espercli --whitelist`, with
+  interactive editing and JSON inspection for automation.
 - Secure ADB relay setup and local ADB public-key submission for host
   pre-authorization on supported devices. Key selection supports
   `ESPER_ADB_PUB_KEY`, `ADB_VENDOR_KEYS`, and the default Android host key.

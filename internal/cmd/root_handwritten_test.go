@@ -33,6 +33,35 @@ func TestStateCommandsRegistered(t *testing.T) {
 	}
 }
 
+func TestContextClearEnterpriseAfterConfigure(t *testing.T) {
+	t.Setenv(esperruntime.CredentialsFileEnvironment, filepath.Join(t.TempDir(), "creds.json"))
+	run := func(input string, args ...string) string {
+		t.Helper()
+		root := NewRootCommand()
+		var stdout, stderr bytes.Buffer
+		root.SetIn(strings.NewReader(input))
+		root.SetOut(&stdout)
+		root.SetErr(&stderr)
+		root.SetArgs(args)
+		if err := root.Execute(); err != nil {
+			t.Fatalf("%v: %v\n%s", args, err, stderr.String())
+		}
+		return stdout.String()
+	}
+
+	run("test-tenant\nenterprise-1\nfixture-key\n", "configure")
+	if got := run("", "context", "get", "enterprise"); got != "enterprise: enterprise-1\n" {
+		t.Fatalf("context after configure = %q", got)
+	}
+	run("", "context", "clear", "enterprise")
+	if got := run("", "context", "get", "enterprise"); got != "enterprise: <unset>\n" {
+		t.Fatalf("context after clear = %q", got)
+	}
+	if got := run("", "configure", "show"); !strings.Contains(got, "enterprise_id: enterprise-1\n") {
+		t.Fatalf("configure show after clear = %q", got)
+	}
+}
+
 func TestApprovalFlagsRejectNonterminalAndInvalidUse(t *testing.T) {
 	t.Setenv(esperruntime.CredentialsFileEnvironment, filepath.Join(t.TempDir(), "creds.json"))
 	for _, args := range [][]string{
@@ -40,6 +69,8 @@ func TestApprovalFlagsRejectNonterminalAndInvalidUse(t *testing.T) {
 		{"--dangerously-skip-permissions", "--yes", "--approval-mode=agent", "--json"},
 		{"--dangerously-skip-permissions", "version"},
 		{"version", "--dangerously-skip-permissions"},
+		{"--whitelist", "version"},
+		{"--whitelist", "--dangerously-skip-permissions"},
 		{"configure", "--approval-mode=invalid"},
 		{"configure", "--approval-mode="},
 	} {
