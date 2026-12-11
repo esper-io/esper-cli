@@ -15,17 +15,16 @@ case "${1:-source}" in
         [ "$build" -gt 0 ] || { echo 'Run offset must be less than the workflow run number.' >&2; exit 1; }
         printf 'CI_VERSION=%s.%02d\nCI_SNAPSHOT_VERSION=%s.%d\n' "$line" "$build" "$line" "$build"
         ;;
-    bump)
-        previous=$(git show "${2:?previous commit required}:$file" | read_version)
-        old_line=${previous%.*}
-        [ "$line" != "$old_line" ] || exit 0
-        major=${line%.*}; minor=${line#*.}
-        old_major=${old_line%.*}; old_minor=${old_line#*.}
-        if [ "$major" -lt "$old_major" ] || { [ "$major" -eq "$old_major" ] && [ "$minor" -lt "$old_minor" ]; }; then
-            echo 'The release major/minor version must increase.' >&2
-            exit 1
-        fi
-        printf '%s\n' "$version"
+    check-tag)
+        tag=${2:?version tag required}
+        case "$tag" in
+            "v$line".*) patch=${tag#"v$line".} ;;
+            *) echo "Expected a stable tag on the v$line release line." >&2; exit 1 ;;
+        esac
+        case "$patch" in
+            0) ;;
+            ''|0*|*[!0-9]*) echo 'Expected a numeric patch without leading zeros.' >&2; exit 1 ;;
+        esac
         ;;
-    *) echo 'Use source, ci <run> <offset>, or bump <previous commit>.' >&2; exit 1 ;;
+    *) echo 'Use source, ci <run> <offset>, or check-tag <tag>.' >&2; exit 1 ;;
 esac
