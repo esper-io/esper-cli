@@ -1,13 +1,13 @@
 {
-  "sourcePathCount": 219,
-  "bundledSourcePathCount": 205,
+  "sourcePathCount": 224,
+  "bundledSourcePathCount": 224,
   "overlayPathCount": 220,
   "publicSource": {
-    "fsPath": "openapi.yaml",
-    "hash": "K7KWfKS54CXpy9w+/kA6d6pnjbU=",
-    "pathCount": 219
+    "fsPath": null,
+    "hash": "sha256:7e6ca04e8971396959005c86e9a164ecbddeebf039be2c7b2af52e7b6ae3c116",
+    "pathCount": 224
   },
-  "publicOperationCount": 349,
+  "publicOperationCount": 354,
   "nonPublicOperationsRemoved": [
     "DELETE /v0/enterprise/{enterprise_id}/device/{device_id}/remoteadb/{remoteadb_id}",
     "GET /enterprise/{enterprise_id}/devicegroup/{group_id}/command",
@@ -206,6 +206,9 @@
     "GET /v2/apps",
     "GET /v2/background-scripts",
     "GET /v2/background-scripts/{background_script_id}",
+    "GET /v2/blueprint-drift/status",
+    "GET /v2/blueprint-drift/summary",
+    "GET /v2/blueprint-drift/{deviceId}/status",
     "GET /v2/blueprints",
     "GET /v2/blueprints/{blueprint_id}",
     "GET /v2/blueprints/{blueprint_id}/versions",
@@ -267,6 +270,7 @@
     "POST /authn2/v0/tenant/{enterprise_id}/invite",
     "POST /authz2/v1/roles",
     "POST /commands/v0/commands",
+    "POST /commands/v0/status/cancel",
     "POST /enterprise/report/subscription",
     "POST /enterprise/{enterprise_id}/application/upload",
     "POST /enterprise/{enterprise_id}/devicegroup",
@@ -366,6 +370,7 @@
     "PUT /v2/devices/{deviceId}/google-accounts",
     "PUT /v2/devices/{deviceId}/google-accounts/policy",
     "PUT /v2/devices/{id}/devicestate",
+    "PUT /v2/devices/{id}/tags",
     "PUT /v2/itunesapps/{appleAppId}/preferred-region",
     "PUT /v2/tenant-apps/{appId}/versions/{versionId}"
   ],
@@ -381,16 +386,16 @@
     "/enterprise/report/device-report": "returned 404 during direct supported-environment verification",
     "/enterprise/report/group-report": "returned 404 during direct supported-environment verification"
   },
-  "emittedPathCount": 215,
-  "operationCount": 345,
+  "emittedPathCount": 220,
+  "operationCount": 350,
   "generations": {
     "authn2": 9,
     "authz2": 5,
     "foundry": 5,
     "legacy": 33,
     "pipelines-v0": 29,
-    "v0": 47,
+    "v0": 48,
     "v1": 31,
-    "v2": 56
+    "v2": 60
   }
 }

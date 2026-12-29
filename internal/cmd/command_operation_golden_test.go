@@ -30,7 +30,9 @@ type commandOperationFixture struct {
 }
 
 func commandOperationFixtures() []commandOperationFixture {
+	const cancelBody = `{"command_status_ids":["550e8400-e29b-41d4-a716-446655440001","550e8400-e29b-41d4-a716-446655440002"],"reason":"Maintenance window closed"}`
 	return []commandOperationFixture{
+		{"v0 POST /commands/v0/status/cancel/", "command-status-bulk-cancel", "POST", "/commands/v0/status/cancel/", cancelBody, []string{"command-status", "bulk-cancel", "--body", cancelBody, "--yes", "--json"}, nil, 200, 400, "", true},
 		{"v0 GET /v0/enterprise/{enterprise_id}/command/", "command-list", "GET", "/v0/enterprise/tenant-1/command/", "", []string{"api", "v0", "command", "list", "--enterprise", "tenant-1", "--limit", "1", "--offset", "0", "--all", "--json"}, url.Values{"limit": {"1"}, "offset": {"0"}}, 200, 400, "limit-offset", false},
 		{"v0 POST /v0/enterprise/{enterprise_id}/command/", "command-create", "POST", "/v0/enterprise/tenant-1/command/", `{"command":"UPDATE_LATEST_DPC"}`, []string{"command", "create", "--enterprise", "tenant-1", "--command", "UPDATE_LATEST_DPC", "--json"}, nil, 201, 400, "", false},
 		{"v0 GET /v0/enterprise/{enterprise_id}/command/{request_id}/status/", "status-get", "GET", "/v0/enterprise/tenant-1/command/request-1/status/", "", []string{"status", "get", "tenant-1", "request-1", "--all", "--json"}, nil, 200, 400, "limit-offset", false},
@@ -74,8 +76,8 @@ func TestCommandOperationCoverage(t *testing.T) {
 		}
 		want[row.key] = true
 	}
-	if len(want) != 32 {
-		t.Fatalf("fixture rows = %d, want 32", len(want))
+	if len(want) != 33 {
+		t.Fatalf("fixture rows = %d, want 33", len(want))
 	}
 	nouns := map[string]bool{
 		"command": true, "command-history": true, "command-inbox": true,
@@ -89,7 +91,7 @@ func TestCommandOperationCoverage(t *testing.T) {
 			got[operation.Generation+" "+operation.Method+" "+operation.Path] = true
 		}
 	}
-	if len(got) != 32 || !reflect.DeepEqual(want, got) {
+	if len(got) != 33 || !reflect.DeepEqual(want, got) {
 		t.Fatalf("packet operation keys mismatch: rows=%d generated=%d", len(want), len(got))
 	}
 }
@@ -240,6 +242,10 @@ func TestCommandOperationInputValidation(t *testing.T) {
 		{"command", "create", "--enterprise", "tenant-1", "--body", `{"command":"REBOOT"}`, "--command", "REBOOT"},
 		{"operation", "create", "--body", "{"},
 		{"command-request-status", "list"},
+		{"command-status", "bulk-cancel"},
+		{"blueprint-drift", "status"},
+		{"blueprint-drift", "settings"},
+		{"device-tag", "update", "device-1"},
 	} {
 		assertCommandOperationUsage(t, args)
 	}

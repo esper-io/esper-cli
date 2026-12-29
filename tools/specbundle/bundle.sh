@@ -12,7 +12,7 @@ overlay_dir=${3:-"$root/spec/openapi"}
 temporary_dir=$(mktemp -d "${TMPDIR:-/tmp}/esper-openapi.XXXXXX")
 trap 'rm -rf "$temporary_dir"' EXIT
 
-npx --yes @redocly/cli@1.34.5 bundle "$repo/openapi.yaml" --output "$temporary_dir/source.json" --ext json
+npx --yes @redocly/cli@2.99.0 bundle "$repo/openapi.yaml" --output "$temporary_dir/source.json" --ext json
 public_oas=$2
 case "$public_oas" in
   http://*|https://*)

@@ -151,6 +151,12 @@ By default (`--approval-mode=request`), API writes require a one-time exact-requ
 - `espercli blueprint list` - List blueprint
 - `espercli blueprint update` - Update blueprint
 
+### blueprint-drift
+
+- `espercli blueprint-drift settings` - Fetch per-setting Blueprint Drift Audit for a device
+- `espercli blueprint-drift status` - Fetch Blueprint Drift status for devices
+- `espercli blueprint-drift summary` - Fetch Blueprint Drift summary counts for a tenant
+
 ### blueprint-version
 
 - `espercli blueprint-version get` - Get blueprint-version
@@ -180,6 +186,7 @@ By default (`--approval-mode=request`), API writes require a one-time exact-requ
 
 ### command-status
 
+- `espercli command-status bulk-cancel` - Cancel explicitly selected command statuses **destructive**
 - `espercli command-status get` - Get a command status
 
 ### connection
@@ -289,6 +296,10 @@ By default (`--approval-mode=request`), API writes require a one-time exact-requ
 ### device-request
 
 - `espercli device-request get` - Get details of a Device
+
+### device-tag
+
+- `espercli device-tag update` - Update tags associated with a device.
 
 ### device-tile-report
 

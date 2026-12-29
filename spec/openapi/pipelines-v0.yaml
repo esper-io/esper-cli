@@ -5430,6 +5430,7 @@
               "SET_APP_STATE",
               "ADD_WIFI_AP",
               "REMOVE_WIFI_AP",
+              "UPDATE_WIFI_AP",
               "UPDATE_DEVICE_CONFIG",
               "INITIATE_CONFERENCE_CALL",
               "ADD_OVERRIDE_APN",

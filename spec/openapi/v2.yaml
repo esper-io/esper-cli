@@ -167,6 +167,11 @@
       "name": "tenant_MDM Service Config",
       "description": "Unauthenticated discovery endpoint for Apple's MDMServiceConfig spec.",
       "x-displayName": "MDM Service Config"
+    },
+    {
+      "name": "drift_Blueprint Drift",
+      "description": "APIs to fetch device Blueprint Drift status",
+      "x-displayName": "Blueprint Drift"
     }
   ],
   "paths": {
@@ -462,6 +467,42 @@
               "format": "uuid"
             },
             "description": "Filter blueprints that have the given provisioning profile version ID in any version.\n"
+          },
+          {
+            "in": "query",
+            "name": "settings__tvos__app_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "List the blueprints which have given app_id in any of the versions for tvos apps.\n"
+          },
+          {
+            "in": "query",
+            "name": "settings__tvos__app_version_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "List the blueprints which have given app_version_id in any of the versions for tvos apps.\n"
+          },
+          {
+            "in": "query",
+            "name": "settings__tvos__provisioning_profile_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Filter blueprints that have the given provisioning profile ID in any version for tvos.\n"
+          },
+          {
+            "in": "query",
+            "name": "settings__tvos__provisioning_profile_version_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Filter blueprints that have the given provisioning profile version ID in any version for tvos.\n"
           }
         ],
         "responses": {
@@ -922,6 +963,42 @@
               "format": "uuid"
             },
             "description": "List the blueprints which have given wifi_network_id. \n"
+          },
+          {
+            "in": "query",
+            "name": "settings__ios__provisioning_profile_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Filter versions that have the given provisioning profile ID for iOS.\n"
+          },
+          {
+            "in": "query",
+            "name": "settings__ios__provisioning_profile_version_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Filter versions that have the given provisioning profile version ID for iOS.\n"
+          },
+          {
+            "in": "query",
+            "name": "settings__tvos__provisioning_profile_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Filter versions that have the given provisioning profile ID for tvos.\n"
+          },
+          {
+            "in": "query",
+            "name": "settings__tvos__provisioning_profile_version_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Filter versions that have the given provisioning profile version ID for tvos.\n"
           }
         ],
         "responses": {
@@ -2189,6 +2266,23 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "ungrouped_only",
+            "description": "When true, returns only devices that are not associated with any group",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fields",
+            "description": "Sparse fieldset: comma-separated list of top-level response field names to return (e.g. `fields=id,name,created_at`).\n- `id` is always included in the response regardless of whether it is requested.\n- Only top-level fields are supported; nested sub-fields (e.g. within `hardware_info`) cannot be selected individually.\n- Requesting an unknown field name returns a 400 error.\n- Omit this parameter to receive the full device object.\n",
+            "schema": {
+              "type": "string",
+              "example": "id,name,created_at"
+            }
           }
         ],
         "responses": {
@@ -2623,18 +2717,30 @@
           {
             "in": "query",
             "name": "app_id",
-            "required": true,
+            "required": false,
+            "description": "ID of the app. Either app_id or app_version_id must be provided. Mandatory when app_version_id_not is provided.",
             "schema": {
-              "type": "integer",
+              "type": "string",
               "format": "uuid"
             }
           },
           {
             "in": "query",
             "name": "app_version_id",
-            "required": true,
+            "required": false,
+            "description": "ID of the app version to match. Either app_id or app_version_id must be provided. Cannot be used together with app_version_id_not.",
             "schema": {
-              "type": "integer",
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "app_version_id_not",
+            "required": false,
+            "description": "ID of the app version to exclude. Returns devices whose app_version_id is not equal to this value. Requires app_id and cannot be used together with app_version_id.",
+            "schema": {
+              "type": "string",
               "format": "uuid"
             }
           }
@@ -2713,7 +2819,11 @@
         "x-esper-pagination": "apps-envelope",
         "x-esper-platform-source": "src/services/device-api/api/deviceapps/handler/read.go:74-124",
         "x-esper-verb": "list",
-        "x-esper-noun": "device-app"
+        "x-esper-noun": "device-app",
+        "x-esper-require-one-of": [
+          "app_id",
+          "app_version_id"
+        ]
       }
     },
     "/v2/devices/{deviceId}/google-accounts/policy/": {
@@ -4292,6 +4402,22 @@
               "default": true
             },
             "description": "If false, returns version_code instead of build_number. Defaults to true for backward compatibility."
+          },
+          {
+            "in": "query",
+            "name": "app_type",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filter by app type. When TENANT_WINDOWS_EXE, response items include is_active."
+          },
+          {
+            "in": "query",
+            "name": "is_active",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Filter by active status. Only supported when app_type=TENANT_WINDOWS_EXE. Returns 400 if used with any other app_type."
           }
         ],
         "summary": "Get tenant app versions by app ID",
@@ -4511,9 +4637,24 @@
             "application/json": {
               "schema": {
                 "type": "object",
+                "minProperties": 1,
+                "description": "At least one field must be provided. All fields are optional\n(omitted = leave unchanged). `version_name` and `exe_config`\nare only accepted for EXE app versions; rejected with 400 otherwise.\n",
                 "properties": {
                   "description": {
                     "type": "string"
+                  },
+                  "version_name": {
+                    "type": "string",
+                    "maxLength": 64,
+                    "description": "Version name. Only valid for EXE app versions."
+                  },
+                  "exe_config": {
+                    "description": "EXE configuration. Only valid for TENANT_WINDOWS_EXE app versions; rejected with 400 otherwise.",
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/apps_management_WindowsExeConfigRequest"
+                      }
+                    ]
                   }
                 }
               }
@@ -8461,10 +8602,685 @@
         "x-esper-verb": "list",
         "x-esper-noun": "dep-anchor-cert"
       }
+    },
+    "/v2/blueprint-drift/status": {
+      "get": {
+        "summary": "Fetch Blueprint Drift status for devices",
+        "description": "Fetches Blueprint Drift status for a set of devices.\n\nReturns each requested device's current Blueprint Drift state (compliant, drifted, or unknown) in a single call, given a list of device IDs. Reponse varies by customer and feature availibility. Non-Architect customer where Blueprint Drift is not enabled returns an empty response. Architect customers where Blueprint Drift is not enabled due to not meeting the Esper Agent eligibility criteria returns a Version Mismatch response. Architect customers where Blueprint Drift is enabled returns the full Blueprint Drift response, including drift details.\n\n**About Blueprint Drift Status**\nBlueprint Drift detects when a device's actual configuration diverges from its assigned Blueprint. This endpoint is the per-device counterpart to the fleet-wide summary, letting you check drift status for a specific set of devices at once.\n\n**Key Fields / Query Parameters**\n\n- `device_ids` — List of device UUIDs to check drift status for\n\n**Common Use Cases**\n- Checking drift status for a specific group of devices before or after a remediation effort\n- Confirming devices returned to compliant status after a config fix\n- Building a device-list view filtered or annotated by drift status\n\n**Best Practices**\n- Batch device_ids in a single call rather than checking devices one at a time\n- Treat unknown status as meaning insufficient state data has been reported yet, not necessarily non-compliant\n- Use the per-setting audit endpoint for any device showing drifted status to see exactly what differs\n\n**Workflow**\n1. Gather the device_ids to check\n2. GET this endpoint with those device_ids\n3. For any device showing drifted, call GET /v2/blueprint-drift/{deviceId}/status for per-setting detail\n",
+        "operationId": "getBlueprintDriftStatus",
+        "tags": [
+          "drift_Blueprint Drift"
+        ],
+        "security": [
+          {
+            "drift_apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "device_ids",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 10000,
+              "pattern": "^([0-9a-fA-F\\\\-]{36})(,([0-9a-fA-F\\\\-]{36}))*$"
+            },
+            "description": "Comma-separated list of device UUIDs (max 100 ids). Devices not found return with state: unknown in the response.\n",
+            "example": "550e8400-e29b-41d4-a716-446655440001,550e8400-e29b-41d4-a716-446655440002"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Blueprint Drift status result set",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/drift_BlueprintDriftStatusResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/drift_Error_400_Bad_Data"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authorization information is missing or invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/drift_Error_401_Unauthorized"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/drift_Error_500_Internal_Server_Error"
+                }
+              }
+            }
+          }
+        },
+        "x-esper-destructive": false,
+        "x-esper-pagination": "none",
+        "x-esper-verb": "status",
+        "x-esper-noun": "blueprint-drift",
+        "x-esper-docs-slugs": [
+          "drift_blueprint-drift/getblueprintdriftstatus",
+          "drift_blueprint-drift"
+        ]
+      }
+    },
+    "/v2/blueprint-drift/summary": {
+      "get": {
+        "summary": "Fetch Blueprint Drift summary counts for a tenant",
+        "description": "Fetches Blueprint Drift summary counts for a tenant.\n\nReturns the number of devices grouped by their highest Blueprint Drift severity, giving a tenant-wide, at-a-glance view of fleet configuration compliance. Reponse varies by customer and feature availibility. Non-Architect customer where Blueprint Drift is not enabled returns an empty response. Architect customers where Blueprint Drift is not enabled due to not meeting the Esper Agent eligibility criteria returns a Version Mismatch response. Architect customers where Blueprint Drift is enabled returns the full Blueprint Drift response, including drift details.\n\n**About Blueprint Drift Summary**\nBlueprint Drift detects when a device's actual configuration diverges from the Blueprint it was assigned, using state reported via the device state-report ingestion endpoint. This summary endpoint aggregates that per-device drift status into fleet-wide severity counts.\n\n**Common Use Cases**\n- Powering a fleet-wide compliance dashboard showing how many devices have drifted from their Blueprint\n- Prioritizing remediation by severity across the fleet\n- Tracking drift trends over time by polling this summary periodically\n\n**Best Practices**\n- Use this summary for dashboard-level reporting, and drill into the status/per-device endpoints when investigating specific devices\n- Poll on a reasonable interval appropriate for a compliance dashboard rather than continuously\n- Pair with the per-device status endpoint to identify which specific devices need attention within a severity bucket\n\n**Workflow**\n1. GET this endpoint for the tenant-wide severity breakdown\n2. Use GET /v2/blueprint-drift/status to identify which devices fall into a severity bucket of interest\n3. Use GET /v2/blueprint-drift/{deviceId}/status for per-setting detail on a specific device\n",
+        "operationId": "getBlueprintDriftSummary",
+        "tags": [
+          "drift_Blueprint Drift"
+        ],
+        "security": [
+          {
+            "drift_apiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Blueprint Drift summary counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/drift_BlueprintDriftSummaryResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/drift_Error_400_Bad_Data"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authorization information is missing or invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/drift_Error_401_Unauthorized"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/drift_Error_500_Internal_Server_Error"
+                }
+              }
+            }
+          }
+        },
+        "x-esper-destructive": false,
+        "x-esper-pagination": "none",
+        "x-esper-verb": "summary",
+        "x-esper-noun": "blueprint-drift",
+        "x-esper-docs-slugs": [
+          "drift_blueprint-drift/getblueprintdriftsummary",
+          "drift_blueprint-drift"
+        ]
+      }
+    },
+    "/v2/blueprint-drift/{deviceId}/status": {
+      "get": {
+        "summary": "Fetch per-setting Blueprint Drift Audit for a device",
+        "description": "Fetches a per-setting Blueprint Drift audit for a single device.\n\nReturns a row for every setting evaluated against the device's assigned Blueprint, so you can see exactly which individual settings have drifted rather than just an overall status. Reponse varies by customer and feature availibility. Non-Architect customer where Blueprint Drift is not enabled returns an empty response. Architect customers where Blueprint Drift is not enabled due to not meeting the Esper Agent eligibility criteria returns a Version Mismatch response. Architect customers where Blueprint Drift is enabled returns the full Blueprint Drift response, including drift details.\n\n**About Blueprint Drift Per-Setting Audit**\nBlueprint Drift detects when a device's actual configuration diverges from its assigned Blueprint. This endpoint provides the most granular view — a setting-by-setting comparison — used when the summary or batch status endpoints indicate a device has drifted and you need to know exactly what changed.\n\n**Key Fields / Query Parameters**\n- `deviceId` — UUID of the device to audit\n\n**Common Use Cases**\n- Diagnosing exactly which settings caused a device to be flagged as drifted\n- Verifying a specific setting was corrected after a remediation action\n- Providing detailed compliance evidence for a single device during an audit\n\n**Best Practices**\n- Use this endpoint only after the summary or batch status endpoints indicate the device is drifted, to avoid unnecessary per-setting calls at scale\n- Cross-reference drifted settings against the device's assigned Blueprint configuration to plan remediation\n- Re-check after remediation to confirm the specific settings returned to compliant\n\n**Workflow**\n1. Identify a drifted device via the summary or batch status endpoint\n2. GET this endpoint with the device's deviceId for the per-setting breakdown\n3. Remediate the drifted settings and re-check to confirm compliance\n",
+        "operationId": "getDeviceBlueprintDriftSettings",
+        "tags": [
+          "drift_Blueprint Drift"
+        ],
+        "security": [
+          {
+            "drift_apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Device identifier"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Per-setting Blueprint Drift details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/drift_BlueprintDriftDeviceSettingsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/drift_Error_400_Bad_Data"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authorization information is missing or invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/drift_Error_401_Unauthorized"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Device not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/drift_Error_404_Not_Found"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/drift_Error_500_Internal_Server_Error"
+                }
+              }
+            }
+          }
+        },
+        "x-esper-destructive": false,
+        "x-esper-pagination": "none",
+        "x-esper-verb": "settings",
+        "x-esper-noun": "blueprint-drift",
+        "x-esper-docs-slugs": [
+          "drift_blueprint-drift/getdeviceblueprintdriftsettings",
+          "drift_blueprint-drift"
+        ]
+      }
+    },
+    "/v2/devices/{id}/tags/": {
+      "put": {
+        "x-badges": [
+          {
+            "name": "Stable",
+            "color": "green"
+          }
+        ],
+        "security": [
+          {
+            "device_apiKey": []
+          }
+        ],
+        "summary": "Update tags associated with a device.",
+        "description": "Updates the tags associated with a device.\n\nApplies tag changes incrementally via add and remove lists, for a single enrolled Apple, Linux, or Windows device identified by UUID.\n\n**About Device Tags**\nDevice tags are free-form labels that can be used to organize and filter devices (for example, in the Device Telemetry report's tags filter) independently of device groups. This endpoint currently applies to Apple, Linux, and Windows devices.\n\n**Key Fields / Query Parameters**\n- `id` — UUID of the device to update tags for\n- `add` — List of tags to add to the device\n- `remove` — List of tags to remove from the device\n\n**Common Use Cases**\n- Tagging a device for a temporary pilot or campaign without changing its device group\n- Bulk-organizing devices by attributes not covered by groups (e.g., ownership, condition, project)\n- Removing outdated tags as a device's status changes\n\n**Best Practices**\n- Use add/remove incrementally rather than trying to replace the full tag set in one call, since the API is additive/subtractive by design\n- Keep a consistent tagging convention across the fleet so tags remain useful for filtering in reports\n- Confirm the device platform — this endpoint currently supports Apple, Linux, and Windows devices, not Android\n",
+        "tags": [
+          "device_Device"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "ID of the device",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/device_DeviceTagsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "content": {
+                      "$ref": "#/components/schemas/device_DeviceTagsResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/device_Error_400_Bad_Data"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/device_Error_401_Unauthorized"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/device_Error_404_Not_Found"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/device_Error_500_Internal_Server_Error"
+                }
+              }
+            }
+          }
+        },
+        "x-esper-destructive": false,
+        "x-esper-pagination": "none",
+        "x-esper-response-envelope": "apps-envelope",
+        "x-esper-verb": "update",
+        "x-esper-noun": "device-tag",
+        "x-esper-docs-slugs": [
+          "device_device/paths/~1v2~1devices~1{id}~1tags~1/put"
+        ]
+      }
     }
   },
   "components": {
     "schemas": {
+      "device_Error_404_Not_Found": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32",
+            "default": 404
+          },
+          "message": {
+            "type": "string"
+          },
+          "content": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "device_DeviceTagsResponse": {
+        "type": "object",
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tag_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "device_DeviceTagsRequest": {
+        "type": "object",
+        "description": "Either 'add' or 'remove' must be non-empty. A tag ID must not appear in both 'add'\nand 'remove' in the same request; this cross-array constraint cannot be expressed\nin OpenAPI 3.0 and is enforced server-side.\n",
+        "properties": {
+          "add": {
+            "type": "array",
+            "maxItems": 5,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Tag Ids you want to associate with device"
+            }
+          },
+          "remove": {
+            "type": "array",
+            "maxItems": 5,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Tag Ids you want to remove from device"
+            }
+          }
+        },
+        "anyOf": [
+          {
+            "required": [
+              "add"
+            ],
+            "properties": {
+              "add": {
+                "minItems": 1
+              }
+            }
+          },
+          {
+            "required": [
+              "remove"
+            ],
+            "properties": {
+              "remove": {
+                "minItems": 1
+              }
+            }
+          }
+        ]
+      },
+      "drift_Error_404_Not_Found": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32",
+            "default": 404
+          },
+          "message": {
+            "type": "string"
+          },
+          "content": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "drift_BlueprintDriftDeviceSettingsResponse": {
+        "type": "object",
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Device identifier"
+          },
+          "settings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/drift_BlueprintDriftDeviceSetting"
+            }
+          }
+        },
+        "required": [
+          "device_id",
+          "settings"
+        ]
+      },
+      "drift_BlueprintDriftDeviceSetting": {
+        "type": "object",
+        "properties": {
+          "setting": {
+            "type": "string",
+            "description": "Setting identifier"
+          },
+          "display_name": {
+            "type": "string",
+            "description": "Display name for the setting"
+          },
+          "section": {
+            "type": "string",
+            "description": "Blueprint section this setting belongs to (e.g., \"Connectivity\", \"Apps & Configuration\")"
+          },
+          "device_state": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Current device value (if reported)"
+          },
+          "desired_state": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Desired state defined by blueprint"
+          },
+          "state": {
+            "type": "string",
+            "description": "Blueprint Drift status for the setting",
+            "enum": [
+              "drifted",
+              "compliant"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "description": "Blueprint Drift severity",
+            "enum": [
+              "ignore",
+              "critical"
+            ]
+          },
+          "drift_calculated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Timestamp when drift was calculated"
+          },
+          "desired_state_reported_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Timestamp when desired state was reported"
+          },
+          "device_state_reported_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Timestamp when device state was reported"
+          }
+        },
+        "required": [
+          "setting",
+          "state",
+          "severity",
+          "drift_calculated_at",
+          "desired_state_reported_at",
+          "device_state_reported_at"
+        ]
+      },
+      "drift_BlueprintDriftSummaryResponse": {
+        "type": "object",
+        "properties": {
+          "drifted_total": {
+            "type": "integer",
+            "description": "Devices with drifted settings (highest severity shown in breakdown fields)"
+          },
+          "compliant_total": {
+            "type": "integer",
+            "description": "Devices with no drifted settings"
+          },
+          "critical_total": {
+            "type": "integer",
+            "description": "Drifted devices whose highest severity is critical"
+          },
+          "major_total": {
+            "type": "integer",
+            "description": "Drifted devices whose highest severity is major"
+          },
+          "minor_total": {
+            "type": "integer",
+            "description": "Drifted devices whose highest severity is minor"
+          },
+          "log_only_total": {
+            "type": "integer",
+            "description": "Drifted devices whose highest severity is log_only"
+          }
+        },
+        "required": [
+          "drifted_total",
+          "compliant_total",
+          "critical_total",
+          "major_total",
+          "minor_total",
+          "log_only_total"
+        ]
+      },
+      "drift_Error_500_Internal_Server_Error": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32",
+            "default": 500
+          },
+          "message": {
+            "type": "string"
+          },
+          "content": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "drift_Error_401_Unauthorized": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32",
+            "default": 401
+          },
+          "message": {
+            "type": "string"
+          },
+          "content": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "drift_Error_400_Bad_Data": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32",
+            "default": 400
+          },
+          "message": {
+            "type": "string"
+          },
+          "content": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "drift_BlueprintDriftStatusResponse": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/drift_BlueprintDriftStatusItem"
+            }
+          }
+        },
+        "required": [
+          "results"
+        ]
+      },
+      "drift_BlueprintDriftStatusItem": {
+        "type": "object",
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Device identifier"
+          },
+          "state": {
+            "type": "string",
+            "description": "Blueprint Drift status (drifted, compliant, unknown)",
+            "enum": [
+              "drifted",
+              "compliant",
+              "unknown"
+            ]
+          },
+          "critical_drift_count": {
+            "type": "integer",
+            "description": "Number of drifted settings with severity = 40 (CRITICAL)"
+          }
+        },
+        "required": [
+          "device_id",
+          "state",
+          "critical_drift_count"
+        ]
+      },
       "tenant_Error_400_Bad_Data": {
         "type": "object",
         "properties": {
@@ -8613,7 +9429,7 @@
               "string",
               "null"
             ],
-            "description": "The <PackageDependency Name> declared by the main package manifest (UWP_DEPENDENCY)."
+            "description": "The `<PackageDependency Name>` declared by the main package manifest (UWP_DEPENDENCY)."
           },
           "min_version": {
             "type": [
@@ -10215,6 +11031,84 @@
             "type": "string",
             "description": "Name of the seller",
             "example": "Apple Inc."
+          }
+        }
+      },
+      "apps_management_WindowsExeConfigRequest": {
+        "type": "object",
+        "description": "EXE configuration. All fields are optional; omitted fields leave\nexisting values unchanged.\n",
+        "properties": {
+          "install_script": {
+            "type": "string",
+            "description": "PowerShell install script body. Maximum 64 KB."
+          },
+          "uninstall_script": {
+            "type": "string",
+            "description": "PowerShell uninstall script body. Maximum 64 KB."
+          },
+          "success_criteria": {
+            "$ref": "#/components/schemas/apps_management_WindowsExeSuccessCriteria"
+          }
+        }
+      },
+      "apps_management_WindowsExeSuccessCriteria": {
+        "type": "object",
+        "required": [
+          "type",
+          "validation_args"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "REGISTRY_VALIDATION",
+              "FILE_VALIDATION"
+            ],
+            "description": "Discriminator for the validation check performed after install/uninstall.\nREGISTRY_VALIDATION checks a registry key/value; FILE_VALIDATION checks file existence.\n"
+          },
+          "validation_args": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/apps_management_WindowsExeRegistryValidationArgs"
+              },
+              {
+                "$ref": "#/components/schemas/apps_management_WindowsExeFileValidationArgs"
+              }
+            ]
+          }
+        }
+      },
+      "apps_management_WindowsExeFileValidationArgs": {
+        "type": "object",
+        "required": [
+          "file_path"
+        ],
+        "properties": {
+          "file_path": {
+            "type": "string",
+            "description": "File path to check."
+          }
+        }
+      },
+      "apps_management_WindowsExeRegistryValidationArgs": {
+        "type": "object",
+        "required": [
+          "registry_path",
+          "registry_key",
+          "registry_value"
+        ],
+        "properties": {
+          "registry_path": {
+            "type": "string",
+            "description": "Registry path. e.g. HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\MyApp"
+          },
+          "registry_key": {
+            "type": "string",
+            "description": "Registry value name within the path."
+          },
+          "registry_value": {
+            "type": "string",
+            "description": "Expected value."
           }
         }
       },
@@ -15717,6 +16611,11 @@
         "description": "#### API KEY - Access Token\nAccess token for API is passed as authorization header in calls. You need to generate this from your Esper Console at `<domain>-api.esper.cloud` where foo is the sub-domain name you gave for your Esper Dev environment when you signed up for your Esper account. Please follow the instructions [in this Help article](https://help.esper.io/hc/en-us/articles/12656959508497) to generate an access token.\nOnce you have the access token, you need to send an authorization header as below\n\n```bash\n\n    curl -X GET \\\n      https://<domain>-api.esper.cloud/api/enterprise/<enterprise_id>/device/ \\\n      -H 'Authorization: Bearer <ACCESS_TOKEN>' \\\n      -H 'Content-Type: application/json' \\\n```\n\n> Please note the use of keyword **Bearer** before the token value.\n\n\nYou can read more about api key authentication [here](https://help.esper.io/hc/en-us/articles/12656959508497).\n"
       },
       "apps_management_apiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "#### API KEY - Access Token\nAccess token for API is passed as authorization header in calls. You need to generate this from your Esper Console at `<domain>-api.esper.cloud` where foo is the sub-domain name you gave for your Esper Dev environment when you signed up for your Esper account. Please follow the instructions [in this Help article](https://help.esper.io/hc/en-us/articles/12656959508497) to generate an access token.\nOnce you have the access token, you need to send an authorization header as below\n\n```bash\n\n    curl -X GET \\\n      https://<domain>-api.esper.cloud/api/enterprise/<enterprise_id>/device/ \\\n      -H 'Authorization: Bearer <ACCESS_TOKEN>' \\\n      -H 'Content-Type: application/json' \\\n```\n\n> Please note the use of keyword **Bearer** before the token value.\n\n\nYou can read more about api key authentication [here](https://help.esper.io/hc/en-us/articles/12656959508497).\n"
+      },
+      "drift_apiKey": {
         "type": "http",
         "scheme": "bearer",
         "description": "#### API KEY - Access Token\nAccess token for API is passed as authorization header in calls. You need to generate this from your Esper Console at `<domain>-api.esper.cloud` where foo is the sub-domain name you gave for your Esper Dev environment when you signed up for your Esper account. Please follow the instructions [in this Help article](https://help.esper.io/hc/en-us/articles/12656959508497) to generate an access token.\nOnce you have the access token, you need to send an authorization header as below\n\n```bash\n\n    curl -X GET \\\n      https://<domain>-api.esper.cloud/api/enterprise/<enterprise_id>/device/ \\\n      -H 'Authorization: Bearer <ACCESS_TOKEN>' \\\n      -H 'Content-Type: application/json' \\\n```\n\n> Please note the use of keyword **Bearer** before the token value.\n\n\nYou can read more about api key authentication [here](https://help.esper.io/hc/en-us/articles/12656959508497).\n"

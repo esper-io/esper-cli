@@ -317,7 +317,7 @@ func addFlags(command *cobra.Command, operations []Operation) {
 		}
 		if operation.Body.MediaType == "application/json" {
 			description := "inline JSON, @path, or - for stdin"
-			if operation.Body.BodyOnly {
+			if operation.Body.BodyOnly || (operation.Body.Required && !operation.Body.Empty && len(operation.Body.Properties) == 0 && len(operation.Body.AutoFill) == 0) {
 				description += " (required)"
 			}
 			addStringFlag(command, "body", false, nil, description, seen)
@@ -406,6 +406,13 @@ func run(command *cobra.Command, args []string, operations []Operation, options 
 	if err := guardLegacyCommandSubmission(operation, body); err != nil {
 		return err
 	}
+	targetCount := 1
+	if operation.OperationID == "bulkCancelCommandStatuses" {
+		targetCount, err = cancellationTargetCount(body)
+		if err != nil {
+			return esperruntime.NewError(esperruntime.CategoryUsage, err)
+		}
+	}
 	query := make(map[string][]string)
 	headers := make(map[string][]string)
 	for _, parameter := range operation.Parameters {
@@ -436,7 +443,7 @@ func run(command *cobra.Command, args []string, operations []Operation, options 
 		skipDestructiveConfirmation = decision.SkipDestructiveConfirmation
 	}
 	if operation.Destructive {
-		ok, err := esperruntime.Confirm(command.InOrStdin(), command.ErrOrStderr(), requestPath, 1, options.Yes || skipDestructiveConfirmation)
+		ok, err := esperruntime.Confirm(command.InOrStdin(), command.ErrOrStderr(), requestPath, targetCount, options.Yes || skipDestructiveConfirmation)
 		if err != nil {
 			return err
 		}
@@ -473,6 +480,25 @@ func run(command *cobra.Command, args []string, operations []Operation, options 
 	return esperruntime.WriteHuman(command.OutOrStdout(), response)
 }
 
+// The API limits the submitted list before deduplicating status UUIDs.
+// Count distinct targets for confirmation without changing the approved body.
+func cancellationTargetCount(body []byte) (int, error) {
+	var request struct {
+		IDs []string `json:"command_status_ids"`
+	}
+	if err := json.Unmarshal(body, &request); err != nil || len(request.IDs) == 0 || len(request.IDs) > 1000 {
+		return 0, fmt.Errorf("command_status_ids must contain 1 to 1000 status UUIDs")
+	}
+	unique := make(map[string]struct{}, len(request.IDs))
+	for _, id := range request.IDs {
+		if strings.TrimSpace(id) == "" || id == "00000000-0000-0000-0000-000000000000" {
+			return 0, fmt.Errorf("command_status_ids must contain non-empty, non-nil status UUIDs")
+		}
+		unique[strings.ToLower(id)] = struct{}{}
+	}
+	return len(unique), nil
+}
+
 func guardLegacyCommandSubmission(operation Operation, body []byte) error {
 	if operation.Method != "POST" {
 		return nil
@@ -503,7 +529,7 @@ func guardLegacyCommandSubmission(operation Operation, body []byte) error {
 func supportedDSOType(commandType string) bool {
 	// These backend-supported types have not yet reached the reviewed public spec.
 	switch commandType {
-	case "UPDATE_WIFI_AP", "CLEAR_APP_CACHE", "UPDATE_HEARTBEAT", "DEVICE_INFORMATION",
+	case "UPDATE_HEARTBEAT", "DEVICE_INFORMATION",
 		"START_BACKGROUND_SCRIPT", "STOP_BACKGROUND_SCRIPT", "ADD_BACKGROUND_SCRIPT", "REMOVE_BACKGROUND_SCRIPT":
 		return true
 	}
@@ -536,6 +562,18 @@ func writeRawResponse(command *cobra.Command, response []byte) error {
 }
 
 func validateRequiredParameters(command *cobra.Command, operation Operation) error {
+	switch operation.Path {
+	case "/v2/device-apps":
+		if command.Flags().Changed("app-version-id-not") {
+			if flagString(command, "app_id") == "" || command.Flags().Changed("app-version-id") {
+				return esperruntime.NewError(esperruntime.CategoryUsage, fmt.Errorf("--app-version-id-not requires --app-id and cannot be combined with --app-version-id"))
+			}
+		}
+	case "/v2/tenant-apps/{appId}/versions":
+		if command.Flags().Changed("is-active") && flagString(command, "app_type") != "TENANT_WINDOWS_EXE" {
+			return esperruntime.NewError(esperruntime.CategoryUsage, fmt.Errorf("--is-active requires --app-type TENANT_WINDOWS_EXE"))
+		}
+	}
 	for _, parameter := range operation.Parameters {
 		if !parameter.Required || (parameter.In != "query" && parameter.In != "header") {
 			continue

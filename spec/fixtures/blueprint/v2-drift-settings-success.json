@@ -1,0 +1,1 @@
+{"device_id":"550e8400-e29b-41d4-a716-446655440001","settings":[{"setting":"wifi","display_name":"Wi-Fi","device_state":"off","desired_state":"on","state":"drifted","severity":"critical","drift_calculated_at":"2026-10-10T12:00:00Z","desired_state_reported_at":"2026-10-10T11:59:00Z","device_state_reported_at":"2026-10-10T11:59:45Z"}]}

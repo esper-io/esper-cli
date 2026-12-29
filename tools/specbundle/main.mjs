@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -10,7 +11,8 @@ if (!input || !outputDir || !publicInput) {
 }
 
 const bundledSource = JSON.parse(await readFile(input, "utf8"));
-const envelope = JSON.parse(await readFile(publicInput, "utf8"));
+const publicJSON = await readFile(publicInput, "utf8");
+const envelope = JSON.parse(publicJSON);
 const publicSource = envelope.definition ?? envelope;
 if (!publicSource.paths || !publicSource.components) {
 	throw new Error("public OAS does not contain paths and components");
@@ -18,13 +20,13 @@ if (!publicSource.paths || !publicSource.components) {
 stripRedoclyArtifacts(publicSource);
 const publicMetadata = {
 	fsPath: envelope.fsPath ?? null,
-	hash: envelope.hash ?? null,
+	hash: envelope.hash ?? "sha256:" + createHash("sha256").update(publicJSON).digest("hex"),
 	pathCount: Object.keys(publicSource.paths).length,
 };
 const overlaySource = overlayDir ? await readOverlaySource(overlayDir) : undefined;
 let source = mergeSources(mergeSources(bundledSource, overlaySource), publicSource, true);
 const bundledSourcePathCount = Object.keys(bundledSource.paths).length;
-const overlayPathCount = Object.keys(overlaySource?.paths ?? {}).length;
+const overlayPaths = Object.keys(overlaySource?.paths ?? {});
 const methods = new Set(["get", "post", "put", "patch", "delete"]);
 const excludedPathReasons = new Map([
   ["/sys/health", "operational health endpoint, not a customer API"],
@@ -66,6 +68,8 @@ function mergeSources(base, publicDocument, preserveBaseAnnotations = false) {
     const key = pathKey(apiPath);
     const existing = pathsByKey.get(key);
     if (existing) {
+      // Trailing slashes are equivalent for comparison, but routing uses the reviewed spelling.
+      if (!preserveBaseAnnotations) existing.outputPath = normalizePath(apiPath);
       existing.pathItem = mergePathItems(existing.pathItem, pathItem, preserveBaseAnnotations);
       continue;
     }
@@ -83,11 +87,12 @@ function mergeSources(base, publicDocument, preserveBaseAnnotations = false) {
 }
 
 async function readOverlaySource(directory) {
-  const source = { paths: {}, components: {}, tags: [] };
+  const source = { paths: {}, components: {}, tags: [], tagsByGeneration: new Map() };
   for (const entry of await readdir(directory)) {
     if (!entry.endsWith(".yaml")) continue;
     const document = JSON.parse(await readFile(path.join(directory, entry), "utf8"));
     source.paths = { ...source.paths, ...document.paths };
+    source.tagsByGeneration.set(path.basename(entry, ".yaml"), document.tags ?? []);
     source.tags.push(...(document.tags ?? []));
     source.components = mergeComponents(source.components, document.components ?? {});
   }
@@ -816,7 +821,10 @@ function convertSchemasTo31(value) {
 
 const byGeneration = new Map();
 const emittedNonPublicOperations = [];
-for (const [sourcePath, pathItem] of Object.entries(source.paths)) {
+// Preserve the reviewed order when Redocly reorders paths between releases.
+for (const sourcePath of new Set([...overlayPaths, ...Object.keys(source.paths)])) {
+  const pathItem = source.paths[sourcePath];
+  if (!pathItem) continue;
   const apiPath = normalizePath(sourcePath);
   if (excludedReason(apiPath)) continue;
 	for (const method of Object.keys(pathItem)) {
@@ -837,7 +845,7 @@ await mkdir(outputDir, { recursive: true });
 const manifest = {
   sourcePathCount,
   bundledSourcePathCount,
-  overlayPathCount,
+  overlayPathCount: overlayPaths.length,
   publicSource: publicMetadata,
 	publicOperationCount: publicOperations.size,
 	nonPublicOperationsRemoved: publicOnly.removed.sort(),
@@ -861,6 +869,8 @@ for (const generation of [...byGeneration.keys()].sort()) {
     }
   }
 
+  const previousTags = overlaySource?.tagsByGeneration.get(generation) ?? [];
+  const tags = new Map([...previousTags, ...(source.tags ?? [])].map(tag => [tag.name, tag]));
   const spec = {
     openapi: "3.1.0",
     info: {
@@ -870,7 +880,7 @@ for (const generation of [...byGeneration.keys()].sort()) {
       "x-esper-auth": "bearer",
     },
     servers: source.servers,
-    tags: (source.tags ?? []).filter((tag) => usedTags.has(tag.name)),
+    tags: [...tags.values()].filter((tag) => usedTags.has(tag.name)),
     paths,
     components: componentsFor(paths),
   };
