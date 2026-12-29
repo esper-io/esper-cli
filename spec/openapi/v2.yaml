@@ -8679,7 +8679,8 @@
         "x-esper-docs-slugs": [
           "drift_blueprint-drift/getblueprintdriftstatus",
           "drift_blueprint-drift"
-        ]
+        ],
+        "x-esper-response-envelope": "apps-envelope"
       }
     },
     "/v2/blueprint-drift/summary": {
@@ -8744,7 +8745,8 @@
         "x-esper-docs-slugs": [
           "drift_blueprint-drift/getblueprintdriftsummary",
           "drift_blueprint-drift"
-        ]
+        ],
+        "x-esper-response-envelope": "apps-envelope"
       }
     },
     "/v2/blueprint-drift/{deviceId}/status": {
@@ -8831,7 +8833,8 @@
         "x-esper-docs-slugs": [
           "drift_blueprint-drift/getdeviceblueprintdriftsettings",
           "drift_blueprint-drift"
-        ]
+        ],
+        "x-esper-response-envelope": "apps-envelope"
       }
     },
     "/v2/devices/{id}/tags/": {

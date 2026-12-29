@@ -215,3 +215,46 @@ func readBlueprintFixture(t *testing.T, name string) []byte {
 	}
 	return data
 }
+
+// The public schema describes the payload. The API can wrap it in content.
+func TestBlueprintDriftResponseEnvelope(t *testing.T) {
+	for _, test := range blueprintFixtureTests() {
+		if test.arguments[0] != "blueprint-drift" {
+			continue
+		}
+		t.Run(test.name, func(t *testing.T) {
+			payload := readBlueprintFixture(t, test.fixture+"-success.json")
+			response := append([]byte(`{"content":`), payload...)
+			response = append(response, '}')
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				w.Write(response)
+			}))
+			defer server.Close()
+			t.Setenv(esperruntime.EnvironmentVariable, server.URL)
+			t.Setenv(esperruntime.APIKeyVariable, "fixture-key")
+			for _, asJSON := range []bool{false, true} {
+				args := test.arguments
+				if !asJSON {
+					args = args[:len(args)-1] // Omit --json.
+				}
+				var got, want bytes.Buffer
+				command := NewRootCommand()
+				command.SetOut(&got)
+				command.SetArgs(args)
+				if err := command.Execute(); err != nil {
+					t.Fatal(err)
+				}
+				var err error
+				if asJSON {
+					err = esperruntime.WriteJSON(&want, response)
+				} else {
+					err = esperruntime.WriteHuman(&want, payload)
+				}
+				if err != nil || got.String() != want.String() {
+					t.Fatalf("json=%v, got %q, want %q, error %v", asJSON, got.String(), want.String(), err)
+				}
+			}
+		})
+	}
+}
