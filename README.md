@@ -82,36 +82,6 @@ espercli application upload <enterprise-id> --app-file ./app.apk
 espercli geofence list --limit 20
 ```
 
-### Check Blueprint Drift
-
-Start with a tenant summary, then check up to 100 device UUIDs in one request.
-Use `settings` to see which settings differ from the assigned blueprint.
-
-```bash
-espercli blueprint-drift summary --json
-espercli device list --fields id,name --limit 2 --json
-espercli blueprint-drift status --device-ids "$DEVICE_ID,$SECOND_DEVICE_ID" --json
-espercli blueprint-drift settings "$DEVICE_ID" --json
-```
-
-### Update device tags or cancel queued commands
-
-Both commands require [write approval](#safe-writes) by default. To update an
-Apple, Linux, or Windows device, supply tag UUIDs in `add`, `remove`, or both.
-Each list accepts up to five tags. Keep the lists disjoint.
-
-```bash
-espercli device-tag update "$DEVICE_ID" --body '{"add":["550e8400-e29b-41d4-a716-446655440001"]}'
-```
-
-Bulk cancellation accepts 1 to 1,000 **command status UUIDs**. Only queued or
-scheduled statuses can be cancelled. Review the selected statuses before
-confirming, then compare `cancelled_count` with `requested_count` in the response.
-
-```bash
-espercli command-status bulk-cancel --body '{"command_status_ids":["550e8400-e29b-41d4-a716-446655440002"],"reason":"Maintenance window closed"}' --json
-```
-
 ## Migration from the Python CLI
 
 This Go CLI is a brand-new implementation. It is not an update from the Python CLI.
