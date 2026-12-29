@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -480,6 +481,8 @@ func run(command *cobra.Command, args []string, operations []Operation, options 
 	return esperruntime.WriteHuman(command.OutOrStdout(), response)
 }
 
+var statusUUIDPattern = regexp.MustCompile(`(?i)^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$`)
+
 // The API limits the submitted list before deduplicating status UUIDs.
 // Count distinct targets for confirmation without changing the approved body.
 func cancellationTargetCount(body []byte) (int, error) {
@@ -490,9 +493,9 @@ func cancellationTargetCount(body []byte) (int, error) {
 		return 0, fmt.Errorf("command_status_ids must contain 1 to 1000 status UUIDs")
 	}
 	unique := make(map[string]struct{}, len(request.IDs))
-	for _, id := range request.IDs {
-		if strings.TrimSpace(id) == "" || id == "00000000-0000-0000-0000-000000000000" {
-			return 0, fmt.Errorf("command_status_ids must contain non-empty, non-nil status UUIDs")
+	for i, id := range request.IDs {
+		if !statusUUIDPattern.MatchString(id) || id == "00000000-0000-0000-0000-000000000000" {
+			return 0, fmt.Errorf("command_status_ids[%d] must be a non-nil UUID in 8-4-4-4-12 format", i)
 		}
 		unique[strings.ToLower(id)] = struct{}{}
 	}

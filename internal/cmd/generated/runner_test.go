@@ -789,3 +789,18 @@ func TestCancellationTargetCountValidatesBeforeDeduplication(t *testing.T) {
 		}
 	}
 }
+
+func TestCancellationTargetCountRejectsMalformedUUIDs(t *testing.T) {
+	for _, invalid := range []string{
+		"not-a-uuid", "  ",
+		"550e8400-e29b-41d4-a716-44665544000g",
+		"550e8400e29b41d4a716446655440001",
+		"550e840-0e29b-41d4-a716-446655440001",
+		"550e8400-e29b-41d4-a716-446655440001 ",
+	} {
+		body := []byte(`{"command_status_ids":["550e8400-e29b-41d4-a716-446655440001","` + invalid + `"]}`)
+		if count, err := cancellationTargetCount(body); err == nil || count != 0 {
+			t.Errorf("invalid ID %q gave %d targets, error %v", invalid, count, err)
+		}
+	}
+}
