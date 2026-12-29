@@ -158,7 +158,7 @@ Run the same command to update.
 
 ### Go install
 
-Install Go 1.23 or a later version.
+Install Go 1.27 or later. Use the latest patch release for your Go version.
 
 ```bash
 go install github.com/esper-io/esper-cli/cmd/espercli@latest
