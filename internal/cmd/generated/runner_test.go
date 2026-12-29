@@ -30,10 +30,10 @@ func TestLegacyCommandGuardCoversAllReviewedDSOTypes(t *testing.T) {
 			}
 		}
 	}
-	if len(types) != 92 {
-		t.Fatalf("reviewed DSO types = %d, want 92; reconcile spec and guard", len(types))
+	if len(types) != 95 {
+		t.Fatalf("reviewed DSO types = %d, want 95; reconcile spec and guard", len(types))
 	}
-	for _, name := range append(types, "UPDATE_WIFI_AP", "CLEAR_APP_CACHE", "UPDATE_HEARTBEAT", "DEVICE_INFORMATION", "START_BACKGROUND_SCRIPT", "STOP_BACKGROUND_SCRIPT", "ADD_BACKGROUND_SCRIPT", "REMOVE_BACKGROUND_SCRIPT") {
+	for _, name := range append(types, "UPDATE_HEARTBEAT", "DEVICE_INFORMATION", "START_BACKGROUND_SCRIPT", "STOP_BACKGROUND_SCRIPT", "ADD_BACKGROUND_SCRIPT", "REMOVE_BACKGROUND_SCRIPT") {
 		for _, path := range []string{"/v0/enterprise/{enterprise_id}/command/", "/commands/v0/commands/"} {
 			if err := guardLegacyCommandSubmission(Operation{Method: http.MethodPost, Path: path}, []byte(`{"command":"`+name+`"}`)); err == nil || esperruntime.ExitCode(err) != 2 {
 				t.Errorf("%s on %s passed legacy guard: %v", name, path, err)
@@ -768,6 +768,39 @@ func TestCommandLongHelpDocumentsNestedBodyFields(t *testing.T) {
 	for _, expected := range []string{"Request body fields", "filters.platform", "Apple", "report_type (string, required)"} {
 		if !strings.Contains(help, expected) {
 			t.Fatalf("help does not contain %q:\n%s", expected, help)
+		}
+	}
+}
+
+func TestCancellationTargetCountValidatesBeforeDeduplication(t *testing.T) {
+	const id = `"550e8400-e29b-41d4-a716-446655440001"`
+	batch := func(n int) []byte {
+		return []byte(`{"command_status_ids":[` + strings.Repeat(id+",", n-1) + id + `]}`)
+	}
+	if count, err := cancellationTargetCount(batch(1000)); err != nil || count != 1 {
+		t.Fatalf("1000 identical IDs gave %d targets, error %v", count, err)
+	}
+	for _, body := range [][]byte{
+		[]byte(`{}`), []byte(`{"command_status_ids":[]}`), []byte(`{"command_status_ids":[null]}`),
+		[]byte(`{"command_status_ids":["00000000-0000-0000-0000-000000000000"]}`), batch(1001),
+	} {
+		if _, err := cancellationTargetCount(body); err == nil {
+			t.Errorf("accepted invalid status list of length %d bytes", len(body))
+		}
+	}
+}
+
+func TestCancellationTargetCountRejectsMalformedUUIDs(t *testing.T) {
+	for _, invalid := range []string{
+		"not-a-uuid", "  ",
+		"550e8400-e29b-41d4-a716-44665544000g",
+		"550e8400e29b41d4a716446655440001",
+		"550e840-0e29b-41d4-a716-446655440001",
+		"550e8400-e29b-41d4-a716-446655440001 ",
+	} {
+		body := []byte(`{"command_status_ids":["550e8400-e29b-41d4-a716-446655440001","` + invalid + `"]}`)
+		if count, err := cancellationTargetCount(body); err == nil || count != 0 {
+			t.Errorf("invalid ID %q gave %d targets, error %v", invalid, count, err)
 		}
 	}
 }

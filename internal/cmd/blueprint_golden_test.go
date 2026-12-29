@@ -27,7 +27,12 @@ type blueprintFixtureTest struct {
 }
 
 func blueprintFixtureTests() []blueprintFixtureTest {
+	const device = "550e8400-e29b-41d4-a716-446655440001"
+	const devices = device + ",550e8400-e29b-41d4-a716-446655440002"
 	return []blueprintFixtureTest{
+		{"v2 GET /v2/blueprint-drift/summary", "blueprint-drift summary", http.MethodGet, "/v2/blueprint-drift/summary", "", "v2-drift-summary", []string{"blueprint-drift", "summary", "--json"}, nil, http.StatusOK, http.StatusBadRequest, false, false},
+		{"v2 GET /v2/blueprint-drift/status", "blueprint-drift status", http.MethodGet, "/v2/blueprint-drift/status", "", "v2-drift-status", []string{"blueprint-drift", "status", "--device-ids", devices, "--json"}, url.Values{"device_ids": {devices}}, http.StatusOK, http.StatusBadRequest, false, false},
+		{"v2 GET /v2/blueprint-drift/{deviceId}/status", "blueprint-drift settings", http.MethodGet, "/v2/blueprint-drift/" + device + "/status", "", "v2-drift-settings", []string{"blueprint-drift", "settings", device, "--json"}, nil, http.StatusOK, http.StatusBadRequest, false, false},
 		{"v2 GET /v2/blueprints/", "blueprint list", http.MethodGet, "/v2/blueprints/", "", "v2-blueprint-list", []string{"blueprint", "list", "--limit", "1", "--offset", "0", "--all", "--json"}, url.Values{"limit": {"1"}, "offset": {"0"}}, http.StatusOK, http.StatusBadRequest, true, false},
 		{"v2 POST /v2/blueprints/", "blueprint create", http.MethodPost, "/v2/blueprints/", `{"description":"Created through scalar flags","name":"New warehouse blueprint"}`, "v2-blueprint-create", []string{"blueprint", "create", "--name", "New warehouse blueprint", "--description", "Created through scalar flags", "--json"}, nil, http.StatusCreated, http.StatusBadRequest, false, false},
 		{"v2 GET /v2/blueprints/{blueprint_id}/", "blueprint get", http.MethodGet, "/v2/blueprints/blueprint-1/", "", "v2-blueprint-get", []string{"blueprint", "get", "blueprint-1", "--json"}, nil, http.StatusOK, http.StatusNotFound, false, false},
@@ -38,7 +43,7 @@ func blueprintFixtureTests() []blueprintFixtureTest {
 }
 
 func TestBlueprintOperationCoverage(t *testing.T) {
-	nouns := map[string]bool{"blueprint": true, "blueprint-version": true}
+	nouns := map[string]bool{"blueprint": true, "blueprint-version": true, "blueprint-drift": true}
 	expected := map[string]bool{}
 	for _, test := range blueprintFixtureTests() {
 		if expected[test.key] {
@@ -46,8 +51,8 @@ func TestBlueprintOperationCoverage(t *testing.T) {
 		}
 		expected[test.key] = true
 	}
-	if len(expected) != 6 {
-		t.Fatalf("fixture rows = %d, want 6", len(expected))
+	if len(expected) != 9 {
+		t.Fatalf("fixture rows = %d, want 9", len(expected))
 	}
 	actual := map[string]bool{}
 	for _, operation := range generated.Operations() {
@@ -55,7 +60,7 @@ func TestBlueprintOperationCoverage(t *testing.T) {
 			actual[operation.Generation+" "+operation.Method+" "+operation.Path] = true
 		}
 	}
-	if len(actual) != 6 || !reflect.DeepEqual(expected, actual) {
+	if len(actual) != 9 || !reflect.DeepEqual(expected, actual) {
 		t.Fatalf("packet operation keys mismatch: rows=%d generated=%d", len(expected), len(actual))
 	}
 }
@@ -209,4 +214,47 @@ func readBlueprintFixture(t *testing.T, name string) []byte {
 		t.Fatal(err)
 	}
 	return data
+}
+
+// The public schema describes the payload. The API can wrap it in content.
+func TestBlueprintDriftResponseEnvelope(t *testing.T) {
+	for _, test := range blueprintFixtureTests() {
+		if test.arguments[0] != "blueprint-drift" {
+			continue
+		}
+		t.Run(test.name, func(t *testing.T) {
+			payload := readBlueprintFixture(t, test.fixture+"-success.json")
+			response := append([]byte(`{"content":`), payload...)
+			response = append(response, '}')
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				w.Write(response)
+			}))
+			defer server.Close()
+			t.Setenv(esperruntime.EnvironmentVariable, server.URL)
+			t.Setenv(esperruntime.APIKeyVariable, "fixture-key")
+			for _, asJSON := range []bool{false, true} {
+				args := test.arguments
+				if !asJSON {
+					args = args[:len(args)-1] // Omit --json.
+				}
+				var got, want bytes.Buffer
+				command := NewRootCommand()
+				command.SetOut(&got)
+				command.SetArgs(args)
+				if err := command.Execute(); err != nil {
+					t.Fatal(err)
+				}
+				var err error
+				if asJSON {
+					err = esperruntime.WriteJSON(&want, response)
+				} else {
+					err = esperruntime.WriteHuman(&want, payload)
+				}
+				if err != nil || got.String() != want.String() {
+					t.Fatalf("json=%v, got %q, want %q, error %v", asJSON, got.String(), want.String(), err)
+				}
+			}
+		})
+	}
 }

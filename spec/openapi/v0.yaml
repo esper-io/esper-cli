@@ -127,6 +127,11 @@
       "name": "tenant_DEP Profile",
       "description": "APIs to create and manage DEP profiles. Learn more about [DEP profiles](https://help.esper.io/hc/en-us/articles/20361103311761-Setting-Up-Apple-MDM-Management)",
       "x-displayName": "DEP Profile"
+    },
+    {
+      "name": "commands_Command Status",
+      "description": "APIs to view, filter, and manage command requests.",
+      "x-displayName": "Command Status"
     }
   ],
   "paths": {
@@ -4668,6 +4673,54 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "in": "query",
+            "name": "created_by",
+            "description": "Filter by one or more caller IDs (comma-separated). Matches operations whose created_by value is in the supplied list.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "created_at_gte",
+            "description": "Started filter: operations whose created_at is on or after this instant (inclusive). Must be an RFC 3339 timestamp in UTC (for example 2026-09-14T00:00:00Z). Returns 400 if the value is malformed, or if created_at_gte is not before created_at_lt.",
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "example": "2026-09-14T00:00:00Z"
+            }
+          },
+          {
+            "in": "query",
+            "name": "created_at_lt",
+            "description": "Started filter: operations whose created_at is before this instant (exclusive). Must be an RFC 3339 timestamp in UTC (for example 2026-09-14T00:00:00Z). Returns 400 if the value is malformed, or if created_at_gte is not before created_at_lt.",
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "example": "2026-09-14T00:00:00Z"
+            }
+          },
+          {
+            "in": "query",
+            "name": "updated_at_gte",
+            "description": "Ended filter: operations whose updated_at is on or after this instant (inclusive). Must be an RFC 3339 timestamp in UTC (for example 2026-09-14T00:00:00Z). Returns 400 if the value is malformed, or if updated_at_gte is not before updated_at_lt.",
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "example": "2026-09-14T00:00:00Z"
+            }
+          },
+          {
+            "in": "query",
+            "name": "updated_at_lt",
+            "description": "Ended filter: operations whose updated_at is before this instant (exclusive). Must be an RFC 3339 timestamp in UTC (for example 2026-09-14T00:00:00Z). Returns 400 if the value is malformed, or if updated_at_gte is not before updated_at_lt.",
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "example": "2026-09-14T00:00:00Z"
+            }
           }
         ],
         "x-scope": [
@@ -5503,6 +5556,58 @@
             "name": "offset",
             "schema": {
               "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "description": "CSV of exact case-sensitive backend states, matching the status API: Command Queued, Command Initiated, Command Acknowledged, Command In Progress, Command TimeOut, Command Success, Command Failure, Command Scheduled, Command Cancelled. No spaces around commas. React expands UI categories; e.g. Failed sends Command Failure,Command TimeOut. Status/Ended requires one source request target and one execution. Applies filters in each execution source, fetches offset + effective limit candidates from each with source offset zero, merges by source creation timestamp DESC and id DESC, and applies client pagination. SCAPI owns Android records and filtered counts, including requests absent from Go. Android uses SCAPI created_on for Started filters, ordering and the returned created_at; local commands use Go created_at. Count is the sum of the disjoint filtered source counts.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "updated_at_gte",
+            "description": "Inclusive Ended bound on the sole terminal execution timestamp. Requires an explicit timezone and exact microsecond representation. Pending executions do not match.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "in": "query",
+            "name": "updated_at_lt",
+            "description": "Exclusive Ended bound. Same timestamp rules as updated_at_gte; the upper bound must be later when both are supplied. Started and Ended ranges are independent.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "in": "query",
+            "name": "created_by",
+            "description": "Comma-separated caller IDs (strings, including numeric legacy IDs). Entries are trimmed and deduplicated; blank entries return HTTP 400.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "created_at_gte",
+            "description": "Inclusive Started bound on the source request creation timestamp (SCAPI created_on for Android execution-filtered lists, Go created_at for local commands). Requires an RFC3339 timestamp with an explicit timezone and at most nine fractional digits.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "in": "query",
+            "name": "created_at_lt",
+            "description": "Exclusive Started bound. Same timestamp rules as created_at_gte; when both are supplied, this bound must be strictly later. Blank or invalid bounds return HTTP 400.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
             }
           }
         ],
@@ -7875,10 +7980,240 @@
         "x-esper-verb": "create",
         "x-esper-noun": "dep-profile"
       }
+    },
+    "/commands/v0/status/cancel/": {
+      "post": {
+        "summary": "Cancel explicitly selected command statuses",
+        "operationId": "bulkCancelCommandStatuses",
+        "tags": [
+          "commands_Command Status"
+        ],
+        "security": [
+          {
+            "commands_apiKey": []
+          }
+        ],
+        "description": "Synchronously cancels selected, tenant-bound command statuses visible to the caller.\nRequires update:command. Only queued or scheduled statuses are eligible.\nValidate the entire body before mutation; the 1,000-entry limit applies before\nUUID normalization and deduplication.\nFilters, device selectors and request/schedule-wide selectors are not supported.\n\nA non-null reason (including an empty string) takes precedence. Omitted/null\nreason uses owner-generated attribution. CNC resolves attribution once when\neligible local work needs it; SCAPI generates its own attribution. Existing\nowner reason-length behavior applies. Previously cancelled statuses are skipped\nwithout replacing their attribution.\n\nExecution has a finite budget; accepting 1,000 IDs does not guarantee all finish.\nIndependent items continue while budget remains. Each selected SCAPI status has\nat most one cancellation PATCH, with no retry or request-wide cancellation.\nAn actual HTTP 200 from the SCAPI cancellation PATCH acknowledges success,\nregardless of its body, returned state/identifiers or application-code fields.\nEmpty/malformed bodies and body-read failure after HTTP 200 headers still count.\nA sent request, non-200 response or missing response does not count as acknowledged.\nThe pre-mutation status lookup still requires valid status/request/device context.\nExisting asynchronous notifications remain best-effort; no background job is created.\n\nHTTP precedence: any confirmed cancellation -> 200; otherwise definite operational\nfailure -> 500; timeout/deadline -> 504; other uncertainty -> 502; resource-only\nfailures with optional skips -> 404; only confirmed skips -> 200. Executed batches\nreturn exactly requested_count and cancelled_count at top level, including errors,\nwithout code/message/content, extra counters or item details. requested_count is\nthe unique-ID count; already-cancelled statuses do not increment cancelled_count.\nInternal classifications select HTTP status but are not serialized. The counts\ncannot identify failed items; inspect existing status APIs after uncertainty or\na lost response before a new user-initiated attempt. Pre-execution errors retain\ntheir existing response conventions.\n",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/commands_BulkCancelRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "At least one confirmed cancellation (possibly mixed outcomes), or all results are confirmed skips.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/commands_BulkCancelResponse"
+                },
+                "example": {
+                  "requested_count": 3,
+                  "cancelled_count": 1
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, unsupported selector, invalid/nil UUID, or invalid tenant context; no mutations.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/commands_Error_400_Bad_Data"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid authentication.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/commands_Error_401_Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Request-wide authorization failure or unusable human caller identity; no mutations."
+          },
+          "404": {
+            "description": "No cancellation succeeded; only missing/inaccessible items and optional skips.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/commands_BulkCancelResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "No cancellation succeeded and a definite operational failure occurred; pre-execution configuration failure retains its existing error body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/commands_BulkCancelResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/commands_Error_500_Internal_Server_Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "No success or definite operational failure; a mutation outcome remains unconfirmed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/commands_BulkCancelResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "No success or definite operational failure; deadline/timeout prevented or interrupted execution.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/commands_BulkCancelResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-esper-destructive": true,
+        "x-esper-pagination": "none",
+        "x-esper-verb": "bulk-cancel",
+        "x-esper-noun": "command-status",
+        "x-esper-docs-slugs": [
+          "commands_command-status/bulkcancelcommandstatuses"
+        ]
+      }
     }
   },
   "components": {
     "schemas": {
+      "commands_Error_500_Internal_Server_Error": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32",
+            "default": 500
+          },
+          "message": {
+            "type": "string"
+          },
+          "content": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "commands_Error_401_Unauthorized": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32",
+            "default": 401
+          },
+          "message": {
+            "type": "string"
+          },
+          "content": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "commands_Error_400_Bad_Data": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32",
+            "default": 400
+          },
+          "message": {
+            "type": "string"
+          },
+          "content": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "commands_BulkCancelResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "requested_count",
+          "cancelled_count"
+        ],
+        "description": "Exactly two top-level fields for every executed batch. requested_count counts unique IDs; cancelled_count counts confirmed CNC cancellations and received SCAPI PATCH HTTP 200 acknowledgements, independent of their bodies. Already-cancelled skips do not count. cancelled_count cannot exceed requested_count. No envelope or item details are returned.",
+        "properties": {
+          "requested_count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "cancelled_count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+          }
+        }
+      },
+      "commands_BulkCancelRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "command_status_ids"
+        ],
+        "properties": {
+          "command_status_ids": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 1000,
+            "description": "Submitted status UUIDs; duplicates are allowed and count toward the limit, then normalized and deduplicated in first-occurrence order.",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "not": {
+                "enum": [
+                  "00000000-0000-0000-0000-000000000000"
+                ]
+              }
+            }
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "One optional reason for all selected statuses. Blank is explicit; omitted/null requests owner-generated attribution. CNC truncates at its configured reason bound; SCAPI retains its own validation."
+          }
+        }
+      },
       "tenant_Error_400_Bad_Data": {
         "type": "object",
         "properties": {
@@ -9359,6 +9694,7 @@
               "ADD_OVERRIDE_APN",
               "ADD_WIFI_AP",
               "REMOVE_WIFI_AP",
+              "UPDATE_WIFI_AP",
               "SET_ETHERNET_SETTINGS",
               "SET_STATIC_IP",
               "USE_ONLY_SAVED_WIFI_AP",
@@ -9373,6 +9709,8 @@
               "SET_OS_UPDATE_POLICY",
               "APPLE_APP_UNINSTALL",
               "APPLY_APP_CONFIG",
+              "APPLY_APP_ATTRIBUTES",
+              "CLEAR_APP_CACHE",
               "CLEAR_APP_DATA",
               "DIRECT_IOS_APP_INSTALL",
               "INSTALL_CERTIFICATE",
@@ -9474,6 +9812,11 @@
                 }
               }
             }
+          },
+          "alias": {
+            "type": "string",
+            "maxLength": 256,
+            "description": "Human-readable name for the operation"
           }
         }
       },
@@ -12165,6 +12508,11 @@
         "scheme": "bearer"
       },
       "tenant_apiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "#### API KEY - Access Token\nAccess token for API is passed as authorization header in calls. You need to generate this from your Esper Console at `<domain>-api.esper.cloud` where foo is the sub-domain name you gave for your Esper Dev environment when you signed up for your Esper account. Please follow the instructions [in this Help article](https://help.esper.io/hc/en-us/articles/12656959508497) to generate an access token.\nOnce you have the access token, you need to send an authorization header as below\n\n```bash\n\n    curl -X GET \\\n      https://<domain>-api.esper.cloud/api/enterprise/<enterprise_id>/device/ \\\n      -H 'Authorization: Bearer <ACCESS_TOKEN>' \\\n      -H 'Content-Type: application/json' \\\n```\n\n> Please note the use of keyword **Bearer** before the token value.\n\n\nYou can read more about api key authentication [here](https://help.esper.io/hc/en-us/articles/12656959508497).\n"
+      },
+      "commands_apiKey": {
         "type": "http",
         "scheme": "bearer",
         "description": "#### API KEY - Access Token\nAccess token for API is passed as authorization header in calls. You need to generate this from your Esper Console at `<domain>-api.esper.cloud` where foo is the sub-domain name you gave for your Esper Dev environment when you signed up for your Esper account. Please follow the instructions [in this Help article](https://help.esper.io/hc/en-us/articles/12656959508497) to generate an access token.\nOnce you have the access token, you need to send an authorization header as below\n\n```bash\n\n    curl -X GET \\\n      https://<domain>-api.esper.cloud/api/enterprise/<enterprise_id>/device/ \\\n      -H 'Authorization: Bearer <ACCESS_TOKEN>' \\\n      -H 'Content-Type: application/json' \\\n```\n\n> Please note the use of keyword **Bearer** before the token value.\n\n\nYou can read more about api key authentication [here](https://help.esper.io/hc/en-us/articles/12656959508497).\n"

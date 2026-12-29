@@ -5718,6 +5718,17 @@
           },
           {
             "$ref": "#/components/parameters/geofence_NameParam"
+          },
+          {
+            "name": "is_deleted",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "When true, returns only soft-deleted geofences. When omitted or false, returns only live geofences.",
+            "example": true
           }
         ],
         "security": [
